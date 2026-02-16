@@ -1,0 +1,24 @@
+# Archivos de Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Archivos del Proyecto
+temp_assets/
+videos_generados/
+assets/fotos_entrada/*
+!assets/fotos_entrada/.gitkeep
+assets/music/*
+!assets/music/.gitkeep
+
+# Archivos generados
+*.mp4
+*.mp3
+*.log
+
+# Entorno
+.env
+.vscode/
