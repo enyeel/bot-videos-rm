@@ -1,10 +1,14 @@
+from dotenv import load_dotenv
+load_dotenv()
+
 import os
 import random
 from google import genai
 from google.genai import types
 
 # --- CONFIGURACIÓN ---
-API_KEY = "xxx" 
+API_KEY = os.getenv("GEMINI_API_KEY")
+MODEL_NAME = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
 
 # Configurar Cliente Gemini
 client = None
@@ -46,7 +50,7 @@ def generar_guion_venta(car_name, price, features, tone="agresivo"):
             """
             
             response = client.models.generate_content(
-                model="gemini-2.0-flash", # O usa "gemini-1.5-flash" si prefieres
+                model=MODEL_NAME, # O usa "gemini-1.5-flash" si prefieres
                 contents=prompt
             )
             return response.text.strip()
@@ -70,7 +74,7 @@ def obtener_features_ia(car_name):
             Ejemplo: Motor Turbo, Piel, Quemacocos
             """
             response = client.models.generate_content(
-                model="gemini-2.0-flash",
+                model=MODEL_NAME,
                 contents=prompt
             )
             return response.text.strip()
