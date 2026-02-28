@@ -7,7 +7,7 @@ W_VIDEO, H_VIDEO = 1080, 1920
 
 # --- COLORES PERSONALIZADOS ---
 # Modelo: Texto Gris Oscuro (#706f6f) con Neon Blanco (#ffffff)
-COLOR_TXT_MODELO = "#acacac"
+COLOR_TXT_MODELO = "#e0e0e0"
 COLOR_GLOW_MODELO = "#ffffff"
 
 # Precio: Texto Rojo Claro (#ffcccc) con Neon Rojo Intenso (#ff0000)
@@ -182,6 +182,147 @@ def generar_texto_neon(texto, size, color_texto, color_glow, font_path="assets/D
     
     return np.array(final)
 
+# --- 3. GENERADOR DE SLIDE OUTRO ---
+# Textos cortos para el slide (el font es de display, no de cuerpo)
+OUTRO_KEYPOINTS = [
+    "60% DE ENGANCHE\nA 6 MESES",
+    "MENSUALIDADES\n+$15,000",
+    "SIN BURÓ\nDE CRÉDITO",
+]
+
+OUTRO_VOICE_SCRIPT = (
+    "Financiamiento con sesenta por ciento de enganche a seis meses. "
+    "Mejoramos tu enganche con mensualidades mayores a quince mil. "
+    "Trato directo con nosotros, sin checar buró de crédito."
+)
+
+def generar_slide_outro(logo_path, font_path, keypoints=None):
+    """
+    Genera el slide de outro como numpy array RGBA (1080x1920).
+    - Fondo negro
+    - Logo centrado en la parte superior
+    - Lista de keypoints con checkmark, estilo neon blanco
+    """
+    if keypoints is None:
+        keypoints = OUTRO_KEYPOINTS
+
+    W, H = W_VIDEO, H_VIDEO
+    slide = Image.new("RGBA", (W, H), (0, 0, 0, 255))
+
+    # --- LOGO (zona superior: 0 a H//2) ---
+    top_zone_h = H // 2   # 960px
+    try:
+        logo = Image.open(logo_path).convert("RGBA")
+        # Escalar logo a 500px de ancho
+        logo_target_w = 500
+        logo_ratio = logo_target_w / logo.width
+        logo_h = int(logo.height * logo_ratio)
+        logo = logo.resize((logo_target_w, logo_h), Image.LANCZOS)
+        logo_x = (W - logo_target_w) // 2
+        logo_y = (top_zone_h - logo_h) // 2   # centrado en la zona superior
+        slide.paste(logo, (logo_x, logo_y), logo)
+    except Exception as e:
+        print(f"⚠️ No se pudo cargar el logo: {e}")
+        logo_h = 0
+        logo_y = 0
+        top_zone_h = H // 2
+
+    # --- KEYPOINTS CON CHECKMARK ---
+    # Usamos dos fuentes: DecoWideJNL para el texto, y una fuente del sistema para el checkmark
+    try:
+        font_kp = ImageFont.truetype(font_path, 38)
+    except:
+        font_kp = ImageFont.load_default()
+
+    # Fuente de sistema para el checkmark (soporta Unicode)
+    checkmark_font = None
+    for sys_font in [
+        "C:/Windows/Fonts/seguisym.ttf",   # Segoe UI Symbol
+        "C:/Windows/Fonts/segoeui.ttf",    # Segoe UI
+        "C:/Windows/Fonts/arial.ttf",
+    ]:
+        try:
+            checkmark_font = ImageFont.truetype(sys_font, 42)
+            break
+        except:
+            continue
+    if checkmark_font is None:
+        checkmark_font = font_kp  # fallback
+
+    # Capas para glow + texto
+    glow_canvas = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    glow_draw = ImageDraw.Draw(glow_canvas)
+    text_canvas = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    text_draw = ImageDraw.Draw(text_canvas)
+
+    line_spacing = 14
+    checkmark = "✓"
+    checkmark_gap = 16
+    kp_gap = 60  # espacio extra entre keypoints
+    left_margin = 80  # margen izquierdo fijo para todo el bloque
+    max_text_w = W - left_margin * 2  # ancho disponible para el texto
+
+    ascent, descent = font_kp.getmetrics()
+    line_h = ascent + descent + line_spacing
+
+    # Colores mejorados: texto cálido, glow azul suave
+    COLOR_TEXT = "#f5f0e8"
+    COLOR_GLOW = "#88ccff"
+
+    # Pre-procesar todas las líneas de cada keypoint
+    ck_w = checkmark_font.getlength(checkmark)
+    x_checkmark = left_margin                    # posición fija del checkmark
+    x_text = left_margin + ck_w + checkmark_gap  # posición fija del texto (igual para todas las líneas)
+
+    all_blocks = []
+    for kp in keypoints:
+        raw_lines = kp.split("\n")
+        lines = []
+        for raw in raw_lines:
+            lines.extend(_wrap_text(raw, font_kp, max_text_w - ck_w - checkmark_gap))
+        all_blocks.append(lines)
+
+    # Centrar el bloque de keypoints en la zona inferior (H//2 a H)
+    total_lines = sum(len(b) for b in all_blocks)
+    total_gaps = kp_gap * (len(all_blocks) - 1)
+    total_block_h = total_lines * line_h + total_gaps
+
+    bottom_zone_start = top_zone_h   # 960
+    bottom_zone_h = H - bottom_zone_start  # 960
+    padding = (bottom_zone_h - total_block_h) // 2
+    start_y = bottom_zone_start + padding
+
+    for lines in all_blocks:
+        for i, line in enumerate(lines):
+            if i == 0:
+                # Checkmark solo en la primera línea, posición fija
+                glow_draw.text(
+                    (x_checkmark, start_y), checkmark, font=checkmark_font,
+                    fill="#00ff88", stroke_width=5, stroke_fill="#00ff88"
+                )
+                text_draw.text((x_checkmark, start_y), checkmark, font=checkmark_font, fill="#aaffcc")
+
+            # Texto siempre en x_text fijo — alineación perfecta
+            glow_draw.text(
+                (x_text, start_y), line, font=font_kp,
+                fill=COLOR_GLOW, stroke_width=5, stroke_fill=COLOR_GLOW
+            )
+            text_draw.text((x_text, start_y), line, font=font_kp, fill=COLOR_TEXT)
+
+            start_y += line_h
+
+        start_y += kp_gap
+
+    # Blur del glow
+    glow_canvas = glow_canvas.filter(ImageFilter.GaussianBlur(radius=12))
+
+    # Fusión sobre el slide
+    text_layer = Image.alpha_composite(glow_canvas, text_canvas)
+    slide = Image.alpha_composite(slide, text_layer)
+
+    return np.array(slide)
+
+
 # --- 🧪 ZONA DE TESTEO UNITARIO ---
 if __name__ == "__main__":
     print("🧪 PROBANDO IMAGE ENGINE V2...")
@@ -191,11 +332,17 @@ if __name__ == "__main__":
     print(f"   -> Generando: {texto_largo}")
     
     arr = generar_texto_neon(texto_largo, 90, COLOR_TXT_MODELO, COLOR_GLOW_MODELO, "./assets/DecoWideJNL.ttf", max_width=850)
-    Image.fromarray(arr).save("test_multilinea.png")
-    print("   💾 Guardado 'test_multilinea.png'")
+    Image.fromarray(arr).save("tests/test_multilinea.png")
+    print("   💾 Guardado 'test/test_multilinea.png'")
     
     # Prueba de Precio
     print("   -> Generando Precio...")
     arr_p = generar_texto_neon("$310,000", 110, COLOR_TXT_PRECIO, COLOR_GLOW_PRECIO, "./assets/DecoWideJNL.ttf")
-    Image.fromarray(arr_p).save("test_precio.png")
-    print("   💾 Guardado 'test_precio.png'")
+    Image.fromarray(arr_p).save("tests/test_precio.png")
+    print("   💾 Guardado 'test/test_precio.png'")
+
+    # Prueba de Outro
+    print("   -> Generando Slide Outro...")
+    arr_outro = generar_slide_outro("./assets/logo b.png", "./assets/DecoWideJNL.ttf")
+    Image.fromarray(arr_outro).save("tests/test_outro.png")
+    print("   💾 Guardado 'test/test_outro.png'")

@@ -87,5 +87,7 @@ def obtener_features_ia(car_name):
 if __name__ == "__main__":
     print("🧪 PROBANDO GEMINI ENGINE V2...")
     # Prueba rápida
-    guion = generar_guion_venta("Vocho 1990", "$50,000", "Clásico, Motor nuevo")
+    carro = "Silveraado 2020"
+    precio = "$450,000"
+    guion = generar_guion_venta(carro, precio, obtener_features_ia(carro))
     print(f"\n📜 Resultado:\n{guion}")

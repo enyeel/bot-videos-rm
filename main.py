@@ -16,6 +16,7 @@ TEMP_FOLDER = "./temp_assets"
 OUTPUT_FOLDER = "./videos_generados"
 MUSIC_FOLDER = "./assets/music"
 FONT_PATH = "./assets/DecoWideJNL.ttf"
+LOGO_PATH = "./assets/logo b.png"
 
 # Asegurar directorios
 if not os.path.exists(OUTPUT_FOLDER): os.makedirs(OUTPUT_FOLDER)
@@ -71,10 +72,33 @@ def armar_video(modelo, precio, features, carpeta_fotos):
     )
     t_precio = ImageClip(arr_precio).set_duration(video_base.duration).set_position(('center', 1450))
 
-    # 6. RENDER FINAL
-    parte_visual = CompositeVideoClip([video_base, t_modelo, t_precio], size=(1080,1920))
-    audio_final = audio_engine.mezclar_audio_final(voice_clip, MUSIC_FOLDER, parte_visual.duration)
-    video_final = parte_visual.set_audio(audio_final)
+    # 6. OUTRO
+    print("🎬 Generando outro...")
+    outro_voice_clip, outro_voice_temp = audio_engine.crear_clip_voz(
+        image_engine.OUTRO_VOICE_SCRIPT,
+        archivo_temporal="temp_outro_voice.mp3"
+    )
+
+    arr_outro = image_engine.generar_slide_outro(LOGO_PATH, FONT_PATH)
+    outro_duracion = outro_voice_clip.duration + 0.5 if outro_voice_clip else 5.0
+    outro_bg = ColorClip(size=(1080, 1920), color=(0, 0, 0)).set_duration(outro_duracion)
+    outro_fg = ImageClip(arr_outro).set_duration(outro_duracion).set_position("center")
+    outro_clip = CompositeVideoClip([outro_bg, outro_fg], size=(1080, 1920))
+    outro_clip = outro_clip.crossfadein(0.5)
+
+    # 7. RENDER FINAL
+    parte_visual_main = CompositeVideoClip([video_base, t_modelo, t_precio], size=(1080,1920))
+    video_completo = concatenate_videoclips([parte_visual_main, outro_clip], method="compose", padding=-0.5)
+
+    # Audio: voz principal + voz outro concatenadas, música sobre todo
+    from moviepy.editor import concatenate_audioclips
+    if outro_voice_clip:
+        voz_completa = concatenate_audioclips([voice_clip, outro_voice_clip.set_start(0)])
+    else:
+        voz_completa = voice_clip
+
+    audio_final = audio_engine.mezclar_audio_final(voz_completa, MUSIC_FOLDER, video_completo.duration)
+    video_final = video_completo.set_audio(audio_final)
 
     nombre_archivo = f"{modelo.replace(' ', '_')}_video.mp4"
     path_final = os.path.join(OUTPUT_FOLDER, nombre_archivo)
@@ -84,8 +108,11 @@ def armar_video(modelo, precio, features, carpeta_fotos):
 
     # Limpieza
     voice_clip.close()
+    if outro_voice_clip: outro_voice_clip.close()
     if os.path.exists(TEMP_FOLDER): shutil.rmtree(TEMP_FOLDER)
     try: os.remove(voice_temp)
+    except: pass
+    try: os.remove(outro_voice_temp)
     except: pass
     
     print(f"\n✅ ¡LISTO PAPÁ! Video guardado en: {path_final}")
