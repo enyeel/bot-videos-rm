@@ -31,13 +31,13 @@ BACKUP_SCRIPTS = [
     "¡Joyita recién llegada! {car} impecable. Listo para carretera. Llévatelo hoy por {price}. ¡Crédito disponible!"
 ]
 
-def generar_guion_venta(car_name, price, features, tone="agresivo"):
+def generar_guion_venta(car_name, price, features, tone="agresivo", max_palabras=50):
     print(f"🧠 Gemini: Escribiendo guion para {car_name}...")
     
     if HAY_GEMINI and client:
         try:
             prompt = f"""
-            Eres un vendedor de autos experto en México. 
+            Eres un vendedor de autos experto en México.
             Escribe un guion para TikTok (video corto) vendiendo un {car_name}.
             
             Datos:
@@ -45,7 +45,7 @@ def generar_guion_venta(car_name, price, features, tone="agresivo"):
             - Features: {features}
             
             Tono: {tone} (Usa palabras como 'nave', 'joya', 'oportunidad').
-            Longitud: Máximo 30 palabras.
+            Longitud: Exactamente {max_palabras} palabras (ni más, ni menos).
             Formato: Texto plano, sin emojis, sin hashtags, sin títulos.
             """
             
