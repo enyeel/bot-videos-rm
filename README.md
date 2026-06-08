@@ -1,5 +1,5 @@
 # 🚗 Rodriguez Motors AI Studio: Automated Video Pipeline
-Un motor de generación de contenido publicitario que reduce el tiempo de edición de 40 minutos a 0 minutos por video.
+Un motor de generación de contenido publicitario que reduce el tiempo de edición de 40 minutos a 5 minutos por video.
 
 ## 🎯 El Problema
 Los lotes de autos necesitan contenido constante para TikTok/Reels, pero la edición manual es lenta (40 min/video) y propensa a errores. Este sistema automatiza la creación de videos promocionales de alta fidelidad.
